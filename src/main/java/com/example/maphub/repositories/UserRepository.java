@@ -1,5 +1,6 @@
 package com.example.maphub.repositories;
 
+import com.example.maphub.Roles;
 import com.example.maphub.entities.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -18,6 +19,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Transactional
     @Query("UPDATE User u SET u.password = :password WHERE u.uuid = :uuid")
     void updatePasswordByUuid(@Param("uuid") String uuid, @Param("password") String password);
+
+    @Modifying
+    @Transactional
+    @Query("UPDATE User u Set u.role = :role WHERE u.uuid = :uuid")
+    void updateRoleByUuid(@Param("uuid") String uuid, @Param("role") Roles role);
 
 
 }

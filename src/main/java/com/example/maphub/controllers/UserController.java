@@ -42,7 +42,8 @@ public class UserController {
         return ResponseEntity.ok(
                 Map.of(
                         "loggedIn", true,
-                        "username", proxyAPIService.getUsername(auth.getName())
+                        "username", proxyAPIService.getUsername(auth.getName()),
+                        "role",userService.getRole(auth.getName())
                 )
         );
     }
