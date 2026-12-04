@@ -1,5 +1,6 @@
 package com.example.maphub.Security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,8 @@ import org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHtt
 public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
+    @Value("${app.api.key}")
+    private String apiKey;
 
     public SecurityConfig(CustomUserDetailsService userDetailsService) {
         this.userDetailsService = userDetailsService;
@@ -47,6 +50,7 @@ public class SecurityConfig {
 //                        .deleteCookies("JSESSIONID")
 //                )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/auth/verify_account").permitAll()
                         .requestMatchers(
                                 "/",
                                 "/index.html",
