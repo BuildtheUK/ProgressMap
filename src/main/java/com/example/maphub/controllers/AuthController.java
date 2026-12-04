@@ -99,11 +99,12 @@ public class AuthController {
                     return ResponseEntity.badRequest().body(Map.of("Message", "Invalid or Expired Code"));
                 }
                 userService.updatePasswordReset(request.uuid, password);
-                return ResponseEntity.ok(Map.of("Message", "Account verified! login into your account here:", "link", "https://progress.buildtheuk.org/login"));
+                //link is just the relative path, base link provided by proxy, this way allows for progress map to move address and not require re-coding
+                return ResponseEntity.ok(Map.of("Message", "Account verified! click here to login", "link", "login"));
             }
             case REGISTER -> {
                 userService.verifyUser(request.uuid);
-                return ResponseEntity.ok(Map.of("Message", "Account verified! login into your account here:", "link", "https://progress.buildtheuk.org/login"));
+                return ResponseEntity.ok(Map.of("Message", "Account verified! login into your account here:", "link", "login"));
             }
         }
         return ResponseEntity.ok(Map.of("Message", "Verification received. Invalid action requested","link",""));
