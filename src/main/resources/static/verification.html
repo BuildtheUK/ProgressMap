@@ -24,24 +24,11 @@
     </div>
     <div class="form-container BackgroundPage">
         <div class="AccountForm">
-            <h2>Account Initiation</h2>
-            <p> Log onto btuk.org on Minecraft java edition to find your one time code in chat. This will expire in 15 minutes. </p>
-            <p id="errorMessage"></p>
-            <p id="successMessage"></p>
-            <form id="form">
-                <div class="FormInput">
-                    <label for="codeInput">
-                        <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3"><path d="M367-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Z"/></svg>
-                    </label>
-                    <input type="number" name="codeInput" id="codeInput" >
-                </div>
-
-                <button class="button" type="submit" id="btnSubmit">Initiate Account</button>
-            </form>
+            <h2>Account Verification</h2>
+            <p class="form-explaination"> Log onto btuk.org on Minecraft java edition and run <code id="verificationCommand">/progressmap verify 123456</code>. This will expire in 15 minutes. </p>
 
             <div class="FormBottomBar">
-                <button id="btnResendCode">Resend code</button>
-                <a href="signUp.html">Back to signUp</a>
+                <a href="login.html">Back to logIn</a>
             </div>
         </div>
     </div>

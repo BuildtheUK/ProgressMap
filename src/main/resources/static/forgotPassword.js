@@ -17,16 +17,7 @@ const infoBox = document.getElementById("infoMessage")
 
 initiatePasswordBoxButtons()
 
-passwordForm.style.display = "none"
-
-usernameForm.addEventListener("submit" , (e) => {
-    e.preventDefault()
-    let errors = []
-        resetPasswordState.username = usernameInput.value
-        passwordForm.style.display = "flex"
-        usernameBottomBar.display = "flex"
-        infoBox.innerText = "Please enter a new password"
-} )
+passwordForm.style.display = "flex"
 
 passwordForm.addEventListener("submit", (e) => {
     e.preventDefault()
@@ -55,17 +46,18 @@ passwordForm.addEventListener("submit", (e) => {
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
-                    username: resetPasswordState.username,
+                    username: usernameInput.value,
                     newPassword: passwordInput.value,
                 })
-            }).then(res => {
-                if (!res.ok){
-                    throw new Error("Unable to reset password")
+            }).then(async res => {
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    const serverError = data.errors.join(". ");
+                    throw new Error(serverError);
                 }
-                //display confirmation popup
-                //needs to show a message of GO ONTO THE SERVER
-                window.location.replace("login.html")
-            }).catch(err => {console.error(err); errorMessage.innerText = "Unable to reset password"});
+                sessionStorage.setItem("OTC", data.code)
+                window.location.replace("verification.html")
+            }).catch(err => {console.error(err); errorMessage.innerText = err.message});
 
 
         }

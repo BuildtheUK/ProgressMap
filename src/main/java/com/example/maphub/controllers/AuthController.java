@@ -15,6 +15,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.Console;
 import java.util.List;
 import java.util.Map;
 
@@ -36,29 +37,23 @@ public class AuthController {
         this.proxyAPIService = proxyAPIService;
     }
 
-    @PostMapping("/newOTC")
-    public ResponseEntity<?> newOTC(@RequestBody NewOTCRequest request){
-        String uuid = proxyAPIService.getUuid(request.username);
-        if (uuid.isEmpty() || !userService.userExists(uuid)){
-            return ResponseEntity.badRequest().body("Invalid username");
-
-        }
-        otcService.createOneTimeCode(uuid,request.purpose);
-        return ResponseEntity.ok().body("New OTC created");
-    }
-
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword( @RequestBody ResetPasswordRequest request) {
         String uuid = proxyAPIService.getUuid(request.username);
+        System.out.println("Recieved request");
         if (uuid.isEmpty()) {
-            return ResponseEntity.badRequest().body("Invalid user");
+            System.out.println("No User");
+            return ResponseEntity.badRequest().body(Map.of("errors",List.of("Invalid User")));
         }
 
         List<String> passwordErrors = passwordValidationService.validate(request.newPassword);
         if (!passwordErrors.isEmpty()) {
+            System.out.println("Password errors");
             return ResponseEntity.badRequest().body(Map.of("errors", passwordErrors));
         }
+
         int code = userService.createPasswordResetRequest(uuid, request.newPassword);
+        System.out.println("Done");
         return ResponseEntity.ok(Map.of("code",code));
     }
 
@@ -83,7 +78,7 @@ public class AuthController {
         userService.deleteByUuid(uuid);
         userService.register(uuid, PasswordUtil.hash(user.password));
         int code = otcService.createOneTimeCode(uuid,REGISTER);
-        return ResponseEntity.ok(Map.of("Code",code));
+        return ResponseEntity.ok(Map.of("code",code));
     }
 
     //still need OTC, should look more like //progressmap verify OTC
@@ -94,19 +89,22 @@ public class AuthController {
     @PostMapping("/verify_account")
     public ResponseEntity<?> verify(@RequestBody VerificationRequest request){
         String purpose = otcService.isValidCode(request.uuid,request.OTC);
-        if (purpose.equals(INVALID)){
-            return ResponseEntity.badRequest().body(Map.of("Message","Invalid or Expired Code"));
-        }
-        if (purpose.equals(RESET)){
-            String password = userService.getResetPassword(request.uuid, request.OTC);
-            if(password == null){
-                return ResponseEntity.badRequest().body(Map.of("Message","Invalid or Expired Code"));
+        switch (purpose) {
+            case INVALID -> {
+                return ResponseEntity.badRequest().body(Map.of("Message", "Invalid or Expired Code"));
             }
-            userService.updatePassword(request.uuid,password);
-            return ResponseEntity.ok(Map.of("Message","Account verified! login into your account here:","link", "https://progress.buildtheuk.org/login"));
-        }else if (purpose.equals(REGISTER)){
-            userService.verifyUser(request.uuid);
-            return ResponseEntity.ok(Map.of("Message","Account verified! login into your account here:","link", "https://progress.buildtheuk.org/login"));
+            case RESET -> {
+                String password = userService.getResetPassword(request.uuid, request.OTC);
+                if (password == null) {
+                    return ResponseEntity.badRequest().body(Map.of("Message", "Invalid or Expired Code"));
+                }
+                userService.updatePasswordReset(request.uuid, password);
+                return ResponseEntity.ok(Map.of("Message", "Account verified! login into your account here:", "link", "https://progress.buildtheuk.org/login"));
+            }
+            case REGISTER -> {
+                userService.verifyUser(request.uuid);
+                return ResponseEntity.ok(Map.of("Message", "Account verified! login into your account here:", "link", "https://progress.buildtheuk.org/login"));
+            }
         }
         return ResponseEntity.ok(Map.of("Message", "Verification received. Invalid action requested","link",""));
 

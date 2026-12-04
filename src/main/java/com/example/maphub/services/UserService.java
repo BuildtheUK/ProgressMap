@@ -89,6 +89,10 @@ public class UserService {
         repo.updatePasswordByUuid(uuid,hashed);
     }
 
+    public void updatePasswordReset(String uuid,String hashed){
+        repo.updatePasswordByUuid(uuid,hashed);
+    }
+
     public void deleteByUuid(String uuid){
         repo.deleteByUuid(uuid);
     }
