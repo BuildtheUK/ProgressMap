@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 
+import static com.example.maphub.Consts.INVALID;
+
 @Service
 @Transactional
 public class OTCService {
@@ -19,33 +21,35 @@ public class OTCService {
         this.proxyAPIService = proxyAPIService;
     }
 
-    public boolean isValidCode(String uuid, int code,String purpose){
-            return repo.findByUuidAndCode(uuid, code)
+    public String isValidCode(String uuid, int code){
+            return (String) repo.findByUuidAndCode(uuid, code)
                     .map(otc -> {
-                        if (LocalDateTime.now().isBefore(otc.getExpiry()) && otc.getPurpose().equals(purpose)) {
+                        if (LocalDateTime.now().isBefore(otc.getExpiry())) {
+                            String purpose = otc.getPurpose();
                             repo.delete(otc);
-                            return true;
+                            return purpose;
                         }
                         return false;
                     })
-                    .orElse(false);
+                    .orElse(INVALID);
     }
-
 
     //Creates a one timeCode, Stores it in the DB and sends to the players MC account.
     @Transactional
-    public void createOneTimeCode(String uuid, String purpose)
+    public Integer createOneTimeCode(String uuid, String purpose)
     {
         repo.deleteByUuid(uuid);
         OneTimeCode c = new OneTimeCode();
         c.setUuid(uuid);
         c.setPurpose(purpose);
         c.setExpiry(LocalDateTime.now().plusMinutes(15));
-        c.setCode(new SecureRandom().nextInt(100000,999999));
+        int code = new SecureRandom().nextInt(100000,999999);
+        c.setCode(code);
         boolean success = proxyAPIService.sendOTC(uuid,c.getCode());
         if (!success){
             throw new RuntimeException("Unable to send OTC");
         }
         repo.save(c);
+        return  code;
     }
 }

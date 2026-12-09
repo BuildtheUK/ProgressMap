@@ -2,6 +2,7 @@ package com.example.maphub.services;
 
 
 
+import com.example.maphub.Roles;
 import com.example.maphub.entities.buildings.BuildingDTO;
 import com.example.maphub.entities.buildings.BuildingGridItem;
 import com.example.maphub.entities.stats.PlayerBaseStats;
@@ -274,6 +275,10 @@ public class ProxyAPIService {
             System.err.println("Error fetching player stats: " + e.getMessage());
             return null;
         }
+    }
+
+    public Roles getPlayerRole(String uuid){
+        return Roles.guest; //TODO
     }
 
 }

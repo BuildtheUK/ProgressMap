@@ -6,9 +6,12 @@ const passwordInput = document.getElementById('passwordInput')
 const repeatPasswordInput = document.getElementById('repeatPasswordInput')
 const errorMessage = document.getElementById('errorMessage')
 const otcInput = document.getElementById('codeInput')
-
-const resendOTC = document.getElementById('btnResendCode')
 const successMessage = document.getElementById('successMessage')
+const verificationCommand = document.getElementById("verificationCommand")
+
+if (verificationCommand != null){
+    verificationCommand.innerText = "/progressmap verify " + sessionStorage.getItem("OTC")
+}
 
 initiatePasswordBoxButtons()
 
@@ -34,37 +37,18 @@ form.addEventListener('submit', (e) => {
                     username: usernameInput.value,
                     password: passwordInput.value
                 })
-            }).then(res => {
+            }).then(async res => {
                 if (!res.ok){
                     throw new Error("Unable to register")
                 }
                 sessionStorage.setItem("pendingUsername", usernameInput.value)
+                const data = await res.json();
+                sessionStorage.setItem("OTC",data.code)
                 window.location.replace("verification.html")
             }).catch(err => {console.error(err); errorMessage.innerText = "Network error"});
 
 
         }
-    }
-    else if( otcInput !== null){
-        fetch("/auth/verify", {
-            method: "POST",
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                username: sessionStorage.getItem("pendingUsername"),
-                otc: otcInput.value
-            })
-        }).then (async (res) => {
-            if (!res.ok) throw new Error("Verify failed");
-
-            const data = await res.json();
-
-            if (data.success) {
-                window.location.replace("/index.html");
-            }
-        }).catch(err => {console.error(err); errorMessage.innerText = "Network Error"})
     }
     else
     {
@@ -104,11 +88,6 @@ form.addEventListener('submit', (e) => {
 
         }
     }
-
-
-
-
-
 })
 
 function getLoginFormErrors(username, password){
@@ -159,36 +138,6 @@ allInputs.forEach(input => {
     })
 })
 
-if (resendOTC != null) {
-    resendOTC.addEventListener('click', () => {
-        fetch("/auth/newOTC", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                username: sessionStorage.getItem("pendingUsername"),
-                purpose: "REGISTER"
-            }),
-            credentials: "include"
-        })
-            .then(res => {
-                if (!res.ok) {
-                    throw new Error("Unable to get new OTC");
-                }
-                return res.text();
-            })
-            .then(() => {
-                errorMessage.innerText = '';
-                successMessage.innerText = "New Code Sent";
-            })
-            .catch(err => {
-                console.error(err);
-                successMessage.innerText = '';
-                errorMessage.innerText = "Unable to get new OTC. Try again later";
-            });
-    })
-}
 const btnForgotPassword = document.getElementById("btnForgotPassword")
 if (btnForgotPassword != null){
     btnForgotPassword.addEventListener("click", () => {

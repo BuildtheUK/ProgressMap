@@ -1,5 +1,6 @@
 package com.example.maphub.Security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -11,6 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHttpSession;
 
 @Configuration
@@ -19,6 +21,8 @@ import org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHtt
 public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
+    @Value("${app.api.key}")
+    private String apiKey;
 
     public SecurityConfig(CustomUserDetailsService userDetailsService) {
         this.userDetailsService = userDetailsService;
@@ -28,24 +32,11 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
-//                .formLogin(form -> form
-//                        .loginPage("/login.html")
-//                        .loginProcessingUrl("/auth/login")
-//                        .defaultSuccessUrl("/index.html", true)
-//                        .permitAll()
-//                )
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(
                                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
                         )
                 )
-
-//                .logout(logout -> logout
-//                        .logoutUrl("/logout")
-//                        .logoutSuccessUrl("/index.html")
-//                        .invalidateHttpSession(true)
-//                        .deleteCookies("JSESSIONID")
-//                )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/",
@@ -64,10 +55,11 @@ public class SecurityConfig {
                                 "/stats/homePage/**",
                                 "/stats/homePage"
                         ).permitAll()
-                        .requestMatchers("/user/me","/Profile.html").authenticated()
+                        .requestMatchers("/user/me", "/Profile.html").authenticated()
                         .anyRequest().authenticated()
-
                 )
+                // Register your custom API key filter right here, before the UsernamePasswordAuthenticationFilter
+                .addFilterBefore(new ApiKeyFilter("X-API-KEY", apiKey), UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 

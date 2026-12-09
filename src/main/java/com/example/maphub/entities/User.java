@@ -1,5 +1,6 @@
 package com.example.maphub.entities;
 
+import com.example.maphub.Roles;
 import jakarta.persistence.*;
 
 @Entity
@@ -16,6 +17,8 @@ public class User {
     private String password;
 
     private boolean verified;
+
+    private Roles role;
 
     public void setVerified(boolean verified)
     {
@@ -45,6 +48,9 @@ public class User {
     public String getPassword() {
         return password;
     }
+
+    public void setRole(Roles r){ this.role= r;}
+    public Roles getRole(){return this.role;}
 
 
     // getters/setters

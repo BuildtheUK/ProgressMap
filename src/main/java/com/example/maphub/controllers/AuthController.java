@@ -2,7 +2,8 @@ package com.example.maphub.controllers;
 import com.example.maphub.PasswordUtil;
 import com.example.maphub.entities.*;
 import com.example.maphub.entities.otc.NewOTCRequest;
-import com.example.maphub.entities.otc.OTCResetPasswordRequest;
+import com.example.maphub.entities.otc.ResetPasswordRequest;
+import com.example.maphub.entities.otc.VerificationRequest;
 import com.example.maphub.entities.otc.VerificationResponse;
 import com.example.maphub.services.OTCService;
 import com.example.maphub.services.PasswordValidationService;
@@ -14,8 +15,11 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.Console;
 import java.util.List;
 import java.util.Map;
+
+import static com.example.maphub.Consts.*;
 
 @RestController
 @RequestMapping("/auth")
@@ -33,34 +37,24 @@ public class AuthController {
         this.proxyAPIService = proxyAPIService;
     }
 
-    @PostMapping("/newOTC")
-    public ResponseEntity<?> newOTC(@RequestBody NewOTCRequest request){
-        String uuid = proxyAPIService.getUuid(request.username);
-        if (uuid.isEmpty() || !userService.userExists(uuid)){
-            return ResponseEntity.badRequest().body("Invalid username");
-
-        }
-        otcService.createOneTimeCode(uuid,request.purpose);
-        return ResponseEntity.ok().body("New OTC created");
-    }
-
     @PostMapping("/reset-password")
-    public ResponseEntity<?> resetPassword( @RequestBody OTCResetPasswordRequest request) {
+    public ResponseEntity<?> resetPassword( @RequestBody ResetPasswordRequest request) {
         String uuid = proxyAPIService.getUuid(request.username);
+        System.out.println("Recieved request");
         if (uuid.isEmpty()) {
-            return ResponseEntity.badRequest().body("Invalid user");
-        }
-        if (!otcService.isValidCode(uuid, request.otc, "RESETPASSWORD")) {
-            return ResponseEntity.badRequest().body("Invalid or expired code");
+            System.out.println("No User");
+            return ResponseEntity.badRequest().body(Map.of("errors",List.of("Invalid User")));
         }
 
         List<String> passwordErrors = passwordValidationService.validate(request.newPassword);
         if (!passwordErrors.isEmpty()) {
+            System.out.println("Password errors");
             return ResponseEntity.badRequest().body(Map.of("errors", passwordErrors));
         }
-        userService.updatePassword(uuid, request.newPassword);
 
-        return ResponseEntity.ok("Password has been reset successfully. Please log in.");
+        int code = userService.createPasswordResetRequest(uuid, request.newPassword);
+        System.out.println("Done");
+        return ResponseEntity.ok(Map.of("code",code));
     }
 
     @PostMapping("/register")
@@ -83,23 +77,38 @@ public class AuthController {
         }
         userService.deleteByUuid(uuid);
         userService.register(uuid, PasswordUtil.hash(user.password));
-        otcService.createOneTimeCode(uuid,"REGISTER");//should be a const in the future
-        return ResponseEntity.ok("OTC Created");
+        int code = otcService.createOneTimeCode(uuid,REGISTER);
+        return ResponseEntity.ok(Map.of("code",code));
     }
 
-    @PostMapping("/verify")
-    public ResponseEntity<?> verify(@RequestBody VerificationResponse result, HttpSession session){
-
-        String uuid = proxyAPIService.getUuid(result.username);
-
-        if (!otcService.isValidCode(uuid,result.otc,"REGISTER"))
-        {
-            return ResponseEntity.badRequest().body("Invalid or expired code");
+    //still need OTC, should look more like //progressmap verify OTC
+    //otherwise attack possible where someone is streaming. they hit create account and someone else tries to create an account with their user just after
+    //when /verify is ran it would verify the most recent. This is not what is wanted intended behaviour probably should be to verify the most recent only if
+    //the codes match otherwise give an error. There is an option to allow multiple requests to be active but then when do they get cleaned from the DB because can't
+    //do it by user
+    @PostMapping("/verify_account")
+    public ResponseEntity<?> verify(@RequestBody VerificationRequest request){
+        String purpose = otcService.isValidCode(request.uuid,request.OTC);
+        switch (purpose) {
+            case INVALID -> {
+                return ResponseEntity.badRequest().body(Map.of("Message", "Invalid or Expired Code"));
+            }
+            case RESET -> {
+                String password = userService.getResetPassword(request.uuid, request.OTC);
+                if (password == null) {
+                    return ResponseEntity.badRequest().body(Map.of("Message", "Invalid or Expired Code"));
+                }
+                userService.updatePasswordReset(request.uuid, password);
+                //link is just the relative path, base link provided by proxy, this way allows for progress map to move address and not require re-coding
+                return ResponseEntity.ok(Map.of("Message", "Account verified! click here to login", "link", "login.html"));
+            }
+            case REGISTER -> {
+                userService.verifyUser(request.uuid);
+                return ResponseEntity.ok(Map.of("Message", "Account verified! click here to login", "link", "login.html"));
+            }
         }
-        userService.verifyUser(uuid);
-        createAuthenticatedSession(uuid,session);
+        return ResponseEntity.ok(Map.of("Message", "Verification received. Invalid action requested","link",""));
 
-        return ResponseEntity.ok(Map.of("success", true));
     }
 
 
